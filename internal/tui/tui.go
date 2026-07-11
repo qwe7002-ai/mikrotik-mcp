@@ -13,6 +13,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/qwe7002/mikrotik-mcp/internal/config"
+	"github.com/qwe7002/mikrotik-mcp/internal/winbox"
 )
 
 // Run launches the profile-management TUI and blocks until the user quits.
@@ -240,8 +241,37 @@ func (m model) updateList(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if len(m.cfg.Profiles) > 0 {
 			m.screen = screenConfirmDelete
 		}
+	case "i":
+		m.importWinbox()
 	}
 	return m, nil
+}
+
+// importWinbox pulls saved logins from WinBox's Addresses.cdb (auto-detected)
+// into the profile list, reporting the outcome in the status line.
+func (m *model) importWinbox() {
+	m.status = ""
+	m.errMsg = ""
+	path := winbox.FindDefault()
+	if path == "" {
+		m.errMsg = "no WinBox Addresses.cdb found in the default locations"
+		return
+	}
+	addrs, err := winbox.ParseFile(path)
+	if err != nil {
+		m.errMsg = err.Error()
+		return
+	}
+	res := winbox.Import(m.cfg, addrs, false)
+	if len(res.Added) == 0 {
+		m.status = fmt.Sprintf("Imported nothing from WinBox (%d existing skipped)", len(res.Skipped))
+		return
+	}
+	if err := m.cfg.SaveTo(m.path); err != nil {
+		m.errMsg = err.Error()
+		return
+	}
+	m.status = fmt.Sprintf("Imported %d profile(s) from WinBox: %s", len(res.Added), strings.Join(res.Added, ", "))
 }
 
 func (m model) updateConfirm(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -390,7 +420,7 @@ func (m model) viewList() string {
 	if m.errMsg != "" {
 		b.WriteString(errStyle.Render("error: "+m.errMsg) + "\n")
 	}
-	b.WriteString(helpStyle.Render("↑/↓ move • a add • e/enter edit • d delete • q quit"))
+	b.WriteString(helpStyle.Render("↑/↓ move • a add • e/enter edit • d delete • i import from WinBox • q quit"))
 	return b.String()
 }
 

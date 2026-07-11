@@ -28,6 +28,7 @@ go build -o mikrotik-mcp ./cmd/mikrotik-mcp
 mikrotik-mcp [serve]          Run the MCP server over stdio (default)
 mikrotik-mcp control-center   Serve the MCP over HTTPS for multiple clients/devices
 mikrotik-mcp tui              Manage saved connection profiles interactively
+mikrotik-mcp import-winbox    Import saved logins from WinBox's Addresses.cdb
 mikrotik-mcp version          Print version
 mikrotik-mcp help             Show usage
 ```
@@ -90,6 +91,32 @@ the `MIKROTIK_MCP_CONFIG` environment variable.
 
 > **Security:** the password is stored in plaintext on disk (protected by file
 > permissions). Treat the config file like an SSH private key.
+
+## Import logins from WinBox
+
+If you already manage these devices in **WinBox**, its saved connections
+(address, login, password) live in an `Addresses.cdb` address book. Import them
+straight into profiles instead of retyping:
+
+```sh
+mikrotik-mcp import-winbox            # auto-detect Addresses.cdb
+mikrotik-mcp import-winbox /path/to/Addresses.cdb --dry-run
+mikrotik-mcp import-winbox /path/to/Addresses.cdb --overwrite
+```
+
+- The file is auto-detected on Windows at
+  `%APPDATA%\Mikrotik\Winbox\Addresses.cdb`, and under `~/.wine/...` /
+  `~/.local/share/...` on Linux/macOS. Pass the path explicitly if it lives
+  elsewhere.
+- Each entry becomes a profile named after its WinBox session name (falling
+  back to the note or host). The RouterOS **API** port defaults to `8728`/`8729`
+  — WinBox's own port (`8291`) is not carried over.
+- Existing profiles are left untouched unless you pass `--overwrite`; use
+  `--dry-run` to preview.
+- In the TUI, press **`i`** to run the same import from the auto-detected file.
+
+> WinBox stores these passwords **unencrypted** on disk. Importing copies them
+> into `profiles.json` (also plaintext, `0600`). Treat both files as secrets.
 
 ## Using profiles from the MCP tools
 
