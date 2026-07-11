@@ -13,6 +13,7 @@ import (
 	"github.com/qwe7002/mikrotik-mcp/internal/controlcenter"
 	"github.com/qwe7002/mikrotik-mcp/internal/tools"
 	"github.com/qwe7002/mikrotik-mcp/internal/tui"
+	"github.com/qwe7002/mikrotik-mcp/internal/winbox"
 )
 
 const version = "0.1.0"
@@ -36,6 +37,8 @@ func run(args []string) error {
 		return controlCenter(args[1:])
 	case "tui", "config", "login":
 		return tui.Run()
+	case "import-winbox", "import":
+		return importWinbox(args[1:])
 	case "version", "-v", "--version":
 		fmt.Println("mikrotik-mcp " + version)
 		return nil
@@ -56,8 +59,14 @@ Usage:
   mikrotik-mcp [serve]          Run the MCP server over stdio (default)
   mikrotik-mcp control-center   Serve the MCP over HTTPS for multiple clients/devices
   mikrotik-mcp tui              Manage saved connection profiles interactively
+  mikrotik-mcp import-winbox    Import saved logins from WinBox's Addresses.cdb
   mikrotik-mcp version          Print version
   mikrotik-mcp help             Show this help
+
+import-winbox flags:
+  [path]        path to Addresses.cdb (auto-detected if omitted)
+  --overwrite   replace existing profiles with the same name
+  --dry-run     show what would be imported without saving
 
 control-center flags (env in parentheses):
   --addr        listen address (MIKROTIK_MCP_ADDR), default :8443
@@ -132,6 +141,69 @@ func controlCenter(args []string) error {
 		Token:    *token,
 		CertHost: *certHost,
 	}, newMCPServer())
+}
+
+// importWinbox reads WinBox's Addresses.cdb address book and saves the entries
+// as connection profiles, so logins already stored in WinBox don't have to be
+// retyped.
+func importWinbox(args []string) error {
+	fs := flag.NewFlagSet("import-winbox", flag.ContinueOnError)
+	overwrite := fs.Bool("overwrite", false, "replace existing profiles with the same name")
+	dryRun := fs.Bool("dry-run", false, "show what would be imported without saving")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	path := strings.TrimSpace(fs.Arg(0))
+	if path == "" {
+		path = winbox.FindDefault()
+		if path == "" {
+			return fmt.Errorf("%s", "no Addresses.cdb found in the default locations; pass its path explicitly\n"+
+				`(WinBox stores it at %APPDATA%\Mikrotik\Winbox\Addresses.cdb)`)
+		}
+		fmt.Printf("Using WinBox address book: %s\n", path)
+	}
+
+	addrs, err := winbox.ParseFile(path)
+	if err != nil {
+		return err
+	}
+	if len(addrs) == 0 {
+		fmt.Println("No saved connections found in the address book.")
+		return nil
+	}
+
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	res := winbox.Import(cfg, addrs, *overwrite)
+
+	for _, n := range res.Added {
+		fmt.Printf("  + %s\n", n)
+	}
+	for _, n := range res.Updated {
+		fmt.Printf("  ~ %s (updated)\n", n)
+	}
+	for _, s := range res.Skipped {
+		fmt.Printf("  - %s\n", s)
+	}
+
+	if len(res.Added) == 0 && len(res.Updated) == 0 {
+		fmt.Println("Nothing to import (use --overwrite to replace existing profiles).")
+		return nil
+	}
+
+	if *dryRun {
+		fmt.Printf("\nDry run: %d added, %d updated (not saved).\n", len(res.Added), len(res.Updated))
+		return nil
+	}
+	if err := cfg.Save(); err != nil {
+		return err
+	}
+	p, _ := config.Path()
+	fmt.Printf("\nSaved %d profile(s) to %s\n", len(res.Added)+len(res.Updated), p)
+	return nil
 }
 
 func envOr(key, def string) string {
