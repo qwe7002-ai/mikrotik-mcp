@@ -16,6 +16,27 @@ skill, **`use-mikrotik-mcp`**, teaches the assistant how to operate the device
 through the tools (profile-first connections, RouterOS API syntax, safe rule
 editing) and loads automatically when it manages a RouterOS device.
 
+### OpenAI Codex CLI
+
+Codex CLI does **not** read `.claude/skills/`, so on its own it will build the
+server but not know how to *use* the tools ("installed but never used"). This
+repo ships two things Codex reads natively:
+
+- **`AGENTS.md`** (repo root) — Codex loads this as project context. It covers
+  installing the server into Codex and how/when to call the `mikrotik_*` tools.
+- **`.codex/skills/use-mikrotik-mcp/`** — a Codex-native copy of the usage skill.
+
+Register the server with Codex (stdio):
+
+```sh
+go build -o mikrotik-mcp ./cmd/mikrotik-mcp
+codex mcp add mikrotik-mcp -- "$(realpath ./mikrotik-mcp)" serve
+```
+
+Then save a login profile with `mikrotik-mcp tui`, restart Codex, and verify with
+`mikrotik_test_connection`. See `AGENTS.md` for the full flow and config.toml
+alternative.
+
 Manual build:
 
 ```sh
