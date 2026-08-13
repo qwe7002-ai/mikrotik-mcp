@@ -1,0 +1,37 @@
+{
+  "name": "mikrotik-mcp",
+  "version": "0.1.0",
+  "description": "Inspect and configure MikroTik RouterOS devices through a local MCP server and a safety-focused workflow skill.",
+  "author": {
+    "name": "qwe7002-ai",
+    "email": "qwe7002.ai@gmail.com",
+    "url": "https://github.com/qwe7002-ai"
+  },
+  "homepage": "https://github.com/qwe7002-ai/mikrotik-mcp",
+  "repository": "https://github.com/qwe7002-ai/mikrotik-mcp",
+  "keywords": [
+    "mikrotik",
+    "routeros",
+    "networking",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "MikroTik RouterOS",
+    "shortDescription": "Safely inspect and configure RouterOS devices.",
+    "longDescription": "Manage one or more MikroTik RouterOS devices through saved local profiles, structured MCP tools, and a workflow that translates RouterOS CLI concepts into binary API operations.",
+    "developerName": "qwe7002-ai",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/qwe7002-ai/mikrotik-mcp",
+    "defaultPrompt": [
+      "Inspect my MikroTik router and summarize its current status.",
+      "Review my RouterOS firewall rules and flag risky configuration.",
+      "Apply this RouterOS change safely and verify the result."
+    ]
+  }
+}

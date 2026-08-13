@@ -1,0 +1,13 @@
+interface:
+  display_name: "Manage MikroTik RouterOS"
+  short_description: "Safely inspect and configure RouterOS devices"
+  default_prompt: "Use $manage-mikrotik-routeros to inspect this MikroTik router and make the requested change safely."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "mikrotik-mcp"
+      description: "Local MCP server for MikroTik RouterOS binary API operations"
+
+policy:
+  allow_implicit_invocation: true

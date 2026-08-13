@@ -8,13 +8,35 @@ login details so they never have to be typed into the conversation.
 
 ## Install
 
-Using [Claude Code](https://claude.com/claude-code), the bundled
-**`install-mikrotik-mcp`** skill walks you through the whole setup — building the
-binary, registering it as an MCP server, saving a login profile via the TUI, and
-verifying the connection. Just ask Claude to "install mikrotik-mcp". A second
-skill, **`use-mikrotik-mcp`**, teaches the assistant how to operate the device
-through the tools (profile-first connections, RouterOS API syntax, safe rule
-editing) and loads automatically when it manages a RouterOS device.
+### Codex plugin
+
+This repository is packaged as a Codex plugin. Its
+`.codex-plugin/plugin.json` bundles the local stdio MCP server from `.mcp.json`
+and the **`manage-mikrotik-routeros`** skill under `skills/`. Add the repository
+root as a plugin source in a local or team marketplace, install
+**`mikrotik-mcp`**, and start a new task so Codex loads the tools and skill.
+
+The bundled MCP configuration runs the server from source with Go, so Go 1.24+
+must be available on the Codex host. The first start can take longer while Go
+compiles the server.
+
+After installation, save a device profile locally:
+
+```sh
+go run ./cmd/mikrotik-mcp tui
+```
+
+Then ask Codex to list the MikroTik profiles or inspect a device. The skill
+prefers saved profiles, translates RouterOS CLI concepts to binary API calls,
+reads before writing, and verifies changes.
+
+### Claude Code
+
+The bundled **`install-mikrotik-mcp`** skill under `.claude/skills/` walks
+through building the binary, registering it as an MCP server, saving a profile
+through the TUI, and verifying the connection. The companion
+**`use-mikrotik-mcp`** skill covers profile-first connections, RouterOS API
+syntax, and safe rule editing.
 
 Manual build:
 
